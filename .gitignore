@@ -1,0 +1,14 @@
+# Raw PDFs and unverified scan outputs (never commit to public history)
+staging/
+*.pdf
+*.tmp
+
+# Generated site bundle (rebuilt in CI)
+site/data/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env

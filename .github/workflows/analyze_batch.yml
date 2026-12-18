@@ -1,0 +1,88 @@
+name: Analyze Single Thesis PDF
+
+on:
+  workflow_dispatch:
+    inputs:
+      pdf_url:
+        description: "Direct PDF URL to audit temporarily (deleted after scan)"
+        required: true
+        type: string
+      title:
+        description: "Thesis title"
+        required: true
+        type: string
+      university:
+        description: "University name"
+        required: true
+        type: string
+      department:
+        description: "Department (optional)"
+        required: false
+        default: ""
+        type: string
+      year:
+        description: "Award year"
+        required: false
+        default: "2025"
+        type: string
+      handle_url:
+        description: "Official repository handle URL (optional)"
+        required: false
+        default: ""
+        type: string
+      skip_crossref:
+        description: "Skip Crossref DOI API checks"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run forensic audit (writes to staging/, never committed)
+        env:
+          PDF_URL: ${{ inputs.pdf_url }}
+          THESIS_TITLE: ${{ inputs.title }}
+          THESIS_UNI: ${{ inputs.university }}
+          THESIS_DEPT: ${{ inputs.department }}
+          THESIS_YEAR: ${{ inputs.year }}
+          HANDLE_URL: ${{ inputs.handle_url }}
+          SKIP_CROSSREF: ${{ inputs.skip_crossref }}
+        run: |
+          EXTRA=""
+          if [ "$SKIP_CROSSREF" = "true" ]; then
+            EXTRA="--skip-crossref"
+          fi
+          python scripts/run_audit.py \
+            --url "$PDF_URL" \
+            --title "$THESIS_TITLE" \
+            --university "$THESIS_UNI" \
+            --department "$THESIS_DEPT" \
+            --year "$THESIS_YEAR" \
+            --handle "$HANDLE_URL" \
+            --out-dir staging \
+            $EXTRA
+
+      - name: Upload unverified staging report (expires in 14 days)
+        uses: actions/upload-artifact@v4
+        with:
+          name: unverified-audit-report
+          path: staging/*.json
+          retention-days: 14

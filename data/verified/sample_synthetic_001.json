@@ -1,0 +1,43 @@
+{
+  "id": "demo_synthetic_001",
+  "is_demo": true,
+  "verification_status": "synthetic_demo",
+  "audited_at": "2026-12-18T18:00:00+00:00",
+  "pdf_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "title": "[SYNTHETIC DEMO] Thermal Stability of Composite Polymers",
+  "university": "Example Institute (Demo)",
+  "department": "Materials Science",
+  "year": 2025,
+  "handle_url": "",
+  "overall_status": "needs_review",
+  "summary": "Fictional sample record illustrating schema output. Two deterministic signals would be queued for human verification before publication.",
+  "flags": [
+    {
+      "code": "REPEATED_NUMERIC_SEQUENCE",
+      "severity": "review",
+      "detail": "Found 2 repeated 6-value decimal blocks in Table 4.2 and Table 6.1 (illustrative demo)."
+    },
+    {
+      "code": "UNRESOLVED_DOIS",
+      "severity": "review",
+      "detail": "1 of 20 sampled DOIs returned 404 on Crossref; verify manually for typos (illustrative demo)."
+    }
+  ],
+  "checks": {
+    "metadata": {
+      "page_count": 148,
+      "image_count": 32,
+      "avg_chars_per_page": 1840.5
+    },
+    "citations": {
+      "sampled_doi_count": 20,
+      "resolved_count": 19,
+      "unresolved_dois": []
+    },
+    "numerics": {
+      "decimal_values_extracted": 412,
+      "repeated_sequences": []
+    }
+  },
+  "author_response": "Demo note: Author replies and institutional clarifications are displayed prominently here."
+}

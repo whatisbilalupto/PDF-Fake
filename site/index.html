@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Indian PhD Thesis Forensic Index</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #16181d;
+      --muted: #5a6270;
+      --border: #dfe3ea;
+      --accent: #1d4ed8;
+      --warn-bg: #fff7ed;
+      --warn-text: #9a3412;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --demo-bg: #eef2ff;
+      --demo-text: #3730a3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 28px 18px 60px; }
+    header h1 { margin: 0 0 6px; font-size: 1.65rem; }
+    header p { margin: 0; color: var(--muted); font-size: 0.96rem; }
+    .notice {
+      margin: 18px 0 22px;
+      padding: 12px 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .controls input, .controls select {
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.92rem;
+      background: #fff;
+    }
+    .controls input { flex: 1; min-width: 220px; }
+    .stats { font-size: 0.86rem; color: var(--muted); margin-bottom: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+    }
+    .card-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; flex-wrap: wrap; }
+    .card h2 { margin: 0; font-size: 1.05rem; }
+    .meta { color: var(--muted); font-size: 0.86rem; margin: 4px 0 10px; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .badge.review { background: var(--warn-bg); color: var(--warn-text); }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge.demo { background: var(--demo-bg); color: var(--demo-text); }
+    .flag-list { margin: 10px 0 0; padding-left: 18px; font-size: 0.88rem; }
+    .reply {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    details { margin-top: 8px; font-size: 0.85rem; }
+    summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+    .empty { color: var(--muted); text-align: center; padding: 36px 12px; }
+    footer { margin-top: 32px; font-size: 0.82rem; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Indian PhD Thesis Forensic Index</h1>
+      <p>Metadata-first registry highlighting reproducible, human-verified PDF and citation screening signals.</p>
+    </header>
+
+    <div class="notice">
+      <strong>Methodology note:</strong> Automated checks (DOI resolution, repeated numeric sequences, metadata diffs, Benford screening) surface <em>statistical anomalies for manual review</em>—never proof of fabrication or misconduct. Only human-reviewed entries appear here, with space for author and institutional responses.
+    </div>
+
+    <div class="controls">
+      <input id="q" type="search" placeholder="Search title, university, department, or flag code..." />
+      <select id="status">
+        <option value="all">All statuses</option>
+        <option value="needs_review">Needs review</option>
+        <option value="no_strong_signals">No strong signals</option>
+      </select>
+    </div>
+
+    <div class="stats" id="stats">Loading index…</div>
+    <div id="list"></div>
+
+    <footer>
+      Built with static JSON + GitHub Pages. No full PDFs are re-hosted.
+    </footer>
+  </div>
+
+  <script>
+    let allRecords = [];
+
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    function render() {
+      const q = document.getElementById("q").value.trim().toLowerCase();
+      const status = document.getElementById("status").value;
+      const filtered = allRecords.filter(r => {
+        if (status !== "all" && r.overall_status !== status) return false;
+        if (!q) return true;
+        const hay = [r.title, r.university, r.department, r.year, ...(r.flag_codes || [])].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+
+      document.getElementById("stats").textContent =
+        `Showing ${filtered.length} of ${allRecords.length} record(s)`;
+
+      const list = document.getElementById("list");
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty">No matching records found.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(r => {
+        const statusLabel = r.overall_status === "needs_review" ? "Needs review" : "No strong signals";
+        const statusCls = r.overall_status === "needs_review" ? "review" : "ok";
+        const demoBadge = r.is_demo ? `<span class="badge demo">Demo</span>` : "";
+        const handleLink = r.handle_url
+          ? ` · <a href="${esc(r.handle_url)}" target="_blank" rel="noopener noreferrer">Official record</a>`
+          : "";
+        const replyBox = r.author_response
+          ? `<div class="reply"><strong>Author / institutional response:</strong> ${esc(r.author_response)}</div>`
+          : "";
+        return `
+          <article class="card">
+            <div class="card-top">
+              <h2>${esc(r.title)}</h2>
+              <div class="badges">
+                ${demoBadge}
+                <span class="badge ${statusCls}">${statusLabel}</span>
+              </div>
+            </div>
+            <div class="meta">${esc(r.university)}${r.department ? " · " + esc(r.department) : ""}${r.year ? " · " + esc(r.year) : ""}${handleLink}</div>
+            <div>${esc(r.summary)}</div>
+            <details ontoggle="if (this.open) loadDetail(this, '${esc(r.file)}')">
+              <summary>View reproducible check details (${r.flag_count} signal${r.flag_count === 1 ? "" : "s"})</summary>
+              <div class="detail-body">Loading…</div>
+            </details>
+            ${replyBox}
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function loadDetail(detailsEl, file) {
+      const body = detailsEl.querySelector(".detail-body");
+      if (body.dataset.loaded) return;
+      try {
+        const res = await fetch(file);
+        const rec = await res.json();
+        const flags = rec.flags || [];
+        body.innerHTML = flags.length
+          ? `<ul class="flag-list">${flags.map(f => `<li><code>${esc(f.code)}</code> (${esc(f.severity)}): ${esc(f.detail)}</li>`).join("")}</ul>`
+          : `<p>No automated flags recorded.</p>`;
+        body.dataset.loaded = "1";
+      } catch (e) {
+        body.textContent = "Could not load detail JSON.";
+      }
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("data/index.json");
+        const data = await res.json();
+        allRecords = data.records || [];
+        render();
+      } catch (e) {
+        document.getElementById("stats").textContent = "Run `python scripts/build_index.py` to generate data/index.json.";
+      }
+    }
+
+    document.getElementById("q").addEventListener("input", render);
+    document.getElementById("status").addEventListener("change", render);
+    init();
+  </script>
+</body>
+</html>
